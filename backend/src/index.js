@@ -49,17 +49,71 @@ import {
   checkRecipientCooldown,
   startRecipientCooldown,
 } from "./otp.js";
-import {
-  initWhatsApp,
-  getWhatsAppStatus,
-  getSenderPoolSnapshot,
-  addAndPairSender,
-  pairExistingSender,
-  toggleSenderPause,
-  updateSenderLabel,
-  removeSender,
-  sendWhatsAppMessage,
-} from "./whatsapp.js";
+// Keep the Baileys runtime out of Vercel serverless bundles. A Vercel
+// function is short-lived and cannot own a persistent WhatsApp socket.
+// Local Windows/VPS deployments dynamically load the full WhatsApp runtime.
+const IS_SERVERLESS = Boolean(process.env.VERCEL);
+const whatsappRuntime = IS_SERVERLESS
+  ? null
+  : await import("./whatsapp.js");
+
+function getWhatsAppStatus() {
+  if (whatsappRuntime) return whatsappRuntime.getWhatsAppStatus();
+  return {
+    provider: process.env.WHATSAPP_PROVIDER || "baileys",
+    status: "unavailable_on_serverless",
+    ready: false,
+    activeCount: 0,
+    totalCount: 0,
+    cooldownCount: 0,
+    bannedCount: 0,
+    rotationMode: "serverless-disabled",
+  };
+}
+
+function getSenderPoolSnapshot() {
+  if (whatsappRuntime) return whatsappRuntime.getSenderPoolSnapshot();
+  return {
+    provider: process.env.WHATSAPP_PROVIDER || "baileys",
+    ready: false,
+    activeCount: 0,
+    cooldownCount: 0,
+    bannedCount: 0,
+    totalCount: 0,
+    rotationMode: "serverless-disabled",
+    senders: [],
+  };
+}
+
+function requireWhatsAppRuntime() {
+  if (!whatsappRuntime) {
+    const error = new Error(
+      "WhatsApp gateway operations require the always-on OpenWA-OTP backend. This Vercel deployment serves dashboard and stateless API routes only."
+    );
+    error.status = 503;
+    throw error;
+  }
+  return whatsappRuntime;
+}
+
+async function addAndPairSender(options) {
+  return requireWhatsAppRuntime().addAndPairSender(options);
+}
+async function pairExistingSender(id, phone) {
+  return requireWhatsAppRuntime().pairExistingSender(id, phone);
+}
+async function toggleSenderPause(id, paused) {
+  return requireWhatsAppRuntime().toggleSenderPause(id, paused);
+}
+async function updateSenderLabel(id, label) {
+  return requireWhatsAppRuntime().updateSenderLabel(id, label);
+}
+async function removeSender(id) {
+  return requireWhatsAppRuntime().removeSender(id);
+}
+async function sendWhatsAppMessage(message) {
+  return requireWhatsAppRuntime().sendWhatsAppMessage(message);
+}
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
