@@ -9,7 +9,13 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const DEFAULT_DATA_DIR = process.env.VERCEL
   ? path.join('/tmp', 'openwa-otp', 'data')
   : path.join(ROOT_DIR, 'data');
-const DATA_DIR = path.resolve(process.env.OPENWA_DATA_DIR || DEFAULT_DATA_DIR);
+// Vercel's /var/task is read-only; use /tmp even if OPENWA_DATA_DIR
+// was accidentally configured to a deployment-directory path.
+const DATA_DIR = path.resolve(
+  process.env.VERCEL
+    ? DEFAULT_DATA_DIR
+    : (process.env.OPENWA_DATA_DIR || DEFAULT_DATA_DIR)
+);
 const SECRET_PATH = path.join(DATA_DIR, ".jwt-secret");
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";

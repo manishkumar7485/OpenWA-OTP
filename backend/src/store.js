@@ -9,14 +9,20 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const DEFAULT_DATA_DIR = process.env.VERCEL
   ? path.join('/tmp', 'openwa-otp', 'data')
   : path.join(ROOT_DIR, 'data');
-const DATA_DIR = path.resolve(process.env.OPENWA_DATA_DIR || DEFAULT_DATA_DIR);
+// Vercel deployment filesystems (/var/task) are read-only.
+ // Always use the function's temporary writable directory on Vercel.
+const DATA_DIR = path.resolve(
+  process.env.VERCEL
+    ? DEFAULT_DATA_DIR
+    : (process.env.OPENWA_DATA_DIR || DEFAULT_DATA_DIR)
+);
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 const DB_BAK_PATH = path.join(DATA_DIR, 'db.json.bak');
+// WhatsApp auth files also must never be written under /var/task on Vercel.
 const AUTH_ROOT_DIR = path.resolve(
-  process.env.OPENWA_AUTH_DIR ||
-  (process.env.VERCEL
+  process.env.VERCEL
     ? path.join('/tmp', 'openwa-otp', 'auth_info')
-    : path.join(ROOT_DIR, 'auth_info'))
+    : (process.env.OPENWA_AUTH_DIR || path.join(ROOT_DIR, 'auth_info'))
 );
 
 const MAX_LOGS = 100;
