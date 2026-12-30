@@ -15,5 +15,8 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^9.0.0",
     "pino": "^10.4.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

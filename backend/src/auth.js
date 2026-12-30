@@ -6,9 +6,10 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..");
-const DATA_DIR = path.resolve(
-  process.env.OPENWA_DATA_DIR || path.join(ROOT_DIR, "data")
-);
+const DEFAULT_DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'openwa-otp', 'data')
+  : path.join(ROOT_DIR, 'data');
+const DATA_DIR = path.resolve(process.env.OPENWA_DATA_DIR || DEFAULT_DATA_DIR);
 const SECRET_PATH = path.join(DATA_DIR, ".jwt-secret");
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";

@@ -302,6 +302,7 @@ function healthHandler(_req, res) {
     status: wa.status,
   });
 }
+app.get("/", healthHandler);
 app.get("/health", healthHandler);
 app.get("/api/health", healthHandler);
 
@@ -706,6 +707,18 @@ app.use("/api", (_req, res) => {
   res.status(404).json({ ok: false, error: "API route not found." });
 });
 
+
+// Central error handler: return JSON instead of an opaque Vercel 500.
+app.use((err, req, res, next) => {
+  console.error("OpenWA-OTP request error:", err);
+  if (res.headersSent) return next(err);
+  res.status(err.status || 500).json({
+    ok: false,
+    error: process.env.NODE_ENV === "production"
+      ? "Internal server error."
+      : (err.message || "Internal server error."),
+  });
+});
 
 export default app;
 
