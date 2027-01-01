@@ -26,9 +26,21 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
+
+// Vercel deployment filesystems are read-only. /tmp is writable but
+// ephemeral and instance-local; it is only suitable for temporary tests.
+const DEFAULT_AUTH_ROOT_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'openwa-otp', 'auth_info')
+  : path.join(ROOT_DIR, 'auth_info');
+
 const AUTH_ROOT_DIR = path.resolve(
-  process.env.OPENWA_AUTH_DIR || path.join(ROOT_DIR, 'auth_info')
+  process.env.VERCEL
+    ? DEFAULT_AUTH_ROOT_DIR
+    : (process.env.OPENWA_AUTH_DIR || DEFAULT_AUTH_ROOT_DIR)
 );
+
+// Ensure the writable parent exists before Baileys creates sender folders.
+fs.mkdirSync(AUTH_ROOT_DIR, { recursive: true });
 
 const DEV_MODE = process.env.DEV_MODE === 'true';
 const WHATSAPP_API_VERSION = process.env.WHATSAPP_API_VERSION || 'v21.0';
